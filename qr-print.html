@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TCS Custodial QR Sticker Sheet Generator</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: #f1f5f9; color: #0f172a; margin: 0; padding: 20px; }
+    .controls {
+      max-width: 900px; margin: 0 auto 20px; background: #fff; padding: 18px;
+      border-radius: 14px; border: 1px solid #cbd5e1; box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+    }
+    .controls h1 { font-size: 1.2rem; margin: 0 0 8px; color: #1e3a8a; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; }
+    input, select {
+      padding: 10px 12px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 0.92rem;
+    }
+    input { flex: 1; min-width: 260px; }
+    button {
+      padding: 10px 16px; border: none; border-radius: 8px; font-weight: 700;
+      cursor: pointer; font-size: 0.9rem;
+    }
+    .btn-primary { background: #1e3a8a; color: #fff; }
+    .btn-green { background: #15803d; color: #fff; }
+
+    .grid {
+      max-width: 900px; margin: 0 auto; display: grid;
+      grid-template-columns: repeat(3, 1fr); gap: 12px;
+    }
+    .sticker {
+      background: #fff; border: 1.5px dashed #94a3b8; border-radius: 10px;
+      padding: 12px; text-align: center; page-break-inside: avoid;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+    .sticker .school { font-size: 0.68rem; font-weight: 800; letter-spacing: 0.6px; color: #1e3a8a; text-transform: uppercase; }
+    .sticker .qr-box { margin: 8px auto; }
+    .sticker .title { font-size: 0.92rem; font-weight: 800; color: #0f172a; line-height: 1.2; }
+    .sticker .sub { font-size: 0.74rem; color: #475569; margin-top: 3px; }
+    .sticker .code-id { font-size: 0.66rem; color: #94a3b8; margin-top: 4px; font-family: monospace; }
+
+    @media print {
+      body { background: #fff; padding: 0; }
+      .controls { display: none !important; }
+      .grid { max-width: 100%; gap: 8px; }
+      .sticker { border: 1px solid #cbd5e1; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="controls">
+  <h1>TCS Custodial QR Sticker Sheet Generator</h1>
+  <p style="font-size:0.86rem; color:#475569; margin:0 0 10px;">
+    Generates ready-to-print QR stickers wired directly to your live Custodian Checkpoint app.
+  </p>
+  <div class="row">
+    <input type="text" id="baseUrlInput" value="https://paulreed921-hub.github.io/tcs-custodial-checkpoints/index.html" />
+    <select id="modeSelect" onchange="generateStickers()">
+      <option value="zones">Option A: 6 Zone-Level QR Stickers</option>
+      <option value="all">Option B: All 74 Room & Area Stickers</option>
+      <option value="Zone 1">Zone 1 Only (17 Stickers)</option>
+      <option value="Zone 2">Zone 2 Only (19 Stickers)</option>
+      <option value="Zone 3">Zone 3 Only (19 Stickers)</option>
+      <option value="Zone 4">Zone 4 Only (8 Stickers)</option>
+      <option value="Zone 5">Zone 5 Only (10 Stickers)</option>
+      <option value="Zone 6">Zone 6 Only (1 Sticker)</option>
+    </select>
+    <button class="btn-primary" onclick="generateStickers()">Refresh QR Codes</button>
+    <button class="btn-green" onclick="window.print()">🖨️ Print Stickers</button>
+  </div>
+</div>
+
+<div id="stickerGrid" class="grid"></div>
+
+<script>
+  const API_URL = "https://script.google.com/macros/s/AKfycbz-tJhzz8qpLLYeI4r_ClO-aEhREI-LW6y2fpKkNJf-9kB4wjho9wi0eWF71vgyxYQW-A/exec";
+  let allRooms = [];
+
+  const ZONE_LIST = [
+    { id: "Zone 1", title: "ZONE 1 CHECKPOINT", sub: "Ed One — 1st Floor (17 Areas)" },
+    { id: "Zone 2", title: "ZONE 2 CHECKPOINT", sub: "Ed One — Upstairs & PAC (19 Areas)" },
+    { id: "Zone 3", title: "ZONE 3 CHECKPOINT", sub: "Ed Two + Ed 1 Basement (19 Areas)" },
+    { id: "Zone 4", title: "ZONE 4 CHECKPOINT", sub: "EEC North (8 Areas)" },
+    { id: "Zone 5", title: "ZONE 5 CHECKPOINT", sub: "EEC South (10 Areas)" },
+    { id: "Zone 6", title: "ZONE 6 CHECKPOINT", sub: "Downstairs Business Office" }
+  ];
+
+  async function init() {
+    try {
+      const res = await fetch(`${API_URL}?action=getBootstrap`);
+      const data = await res.json();
+      if (data.ok) {
+        allRooms = data.rooms || [];
+      }
+    } catch (e) {
+      console.error("Failed to fetch rooms:", e);
+    }
+    generateStickers();
+  }
+
+  function generateStickers() {
+    const baseUrl = document.getElementById("baseUrlInput").value.trim();
+    const mode = document.getElementById("modeSelect").value;
+    const grid = document.getElementById("stickerGrid");
+    grid.innerHTML = "";
+
+    let items = [];
+    if (mode === "zones") {
+      items = ZONE_LIST.map(z => ({
+        url: `${baseUrl}?zone=${encodeURIComponent(z.id)}`,
+        title: z.title,
+        sub: z.sub,
+        codeId: z.id
+      }));
+    } else {
+      const filtered = mode === "all" ? allRooms : allRooms.filter(r => r.Zone === mode);
+      items = filtered.map(r => ({
+        url: `${baseUrl}?room=${encodeURIComponent(r.Room_ID)}`,
+        title: r.Room_Name,
+        sub: `${r.Zone} • ${r.Building_Floor}`,
+        codeId: r.Room_ID
+      }));
+    }
+
+    items.forEach((item, idx) => {
+      const card = document.createElement("div");
+      card.className = "sticker";
+      card.innerHTML = `
+        <div class="school">Trinity Christian School • Custodial</div>
+        <div class="qr-box" id="qr_${idx}"></div>
+        <div class="title">${item.title}</div>
+        <div class="sub">${item.sub}</div>
+        <div class="code-id">${item.codeId}</div>
+      `;
+      grid.appendChild(card);
+
+      new QRCode(document.getElementById(`qr_${idx}`), {
+        text: item.url,
+        width: 132,
+        height: 132,
+        correctLevel: QRCode.CorrectLevel.M
+      });
+    });
+  }
+
+  window.addEventListener("DOMContentLoaded", init);
+</script>
+</body>
+</html>
