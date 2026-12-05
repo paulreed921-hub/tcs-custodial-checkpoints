@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#1e3a8a" />
+  <title>TCS Custodial Checkpoint</title>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    :root {
+      --navy: #1e3a8a;
+      --navy-dark: #172554;
+      --gold: #d97706;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --green: #15803d;
+      --green-bg: #dcfce7;
+      --red: #b91c1c;
+      --red-bg: #fee2e2;
+      --border: #cbd5e1;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 84px; }
+    header {
+      background: linear-gradient(135deg, var(--navy-dark), var(--navy));
+      color: #fff; padding: 16px; position: sticky; top: 0; z-index: 50;
+      display: flex; justify-content: space-between; align-items: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+    }
+    header h1 { font-size: 1.05rem; font-weight: 700; letter-spacing: 0.2px; }
+    header .sub { font-size: 0.78rem; color: #cbd5e1; margin-top: 2px; }
+    .badge { padding: 4px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
+    .badge-gold { background: #fef3c7; color: #92400e; }
+    .badge-green { background: var(--green-bg); color: var(--green); }
+    .badge-blue { background: #dbeafe; color: #1e40af; }
+
+    .container { max-width: 640px; margin: 0 auto; padding: 14px; }
+    .card {
+      background: var(--card); border-radius: 14px; padding: 16px; margin-bottom: 14px;
+      border: 1px solid #e2e8f0; box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card h2 { font-size: 1rem; margin-bottom: 10px; color: var(--navy-dark); }
+    label { display: block; font-size: 0.82rem; font-weight: 600; color: #334155; margin-bottom: 5px; }
+    input, select, textarea {
+      width: 100%; padding: 11px 12px; border: 1.5px solid var(--border); border-radius: 10px;
+      font-size: 0.95rem; background: #fff; color: var(--text); margin-bottom: 12px;
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--navy); }
+    .btn {
+      width: 100%; padding: 13px; border: none; border-radius: 10px; font-size: 0.96rem;
+      font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      transition: transform 0.06s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--navy); color: #fff; }
+    .btn-green { background: var(--green); color: #fff; }
+    .btn-amber { background: var(--gold); color: #fff; }
+    .btn-outline { background: #fff; color: var(--navy); border: 1.5px solid var(--navy); }
+    .btn-sm { padding: 8px 12px; font-size: 0.82rem; width: auto; }
+
+    .pin-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px; }
+    .pin-key {
+      padding: 16px; font-size: 1.3rem; font-weight: 700; border-radius: 12px;
+      border: 1.5px solid var(--border); background: #f8fafc; cursor: pointer;
+    }
+    .pin-key:active { background: #e2e8f0; }
+
+    .zone-pills { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 12px; }
+    .pill {
+      padding: 7px 14px; border-radius: 999px; border: 1.5px solid var(--border);
+      background: #fff; font-size: 0.82rem; font-weight: 700; white-space: nowrap; cursor: pointer;
+    }
+    .pill.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+
+    .room-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px; border: 1.5px solid #e2e8f0; border-radius: 11px; margin-bottom: 8px;
+      cursor: pointer; background: #fff;
+    }
+    .room-item.done { background: #f0fdf4; border-color: #86efac; }
+    .room-title { font-weight: 700; font-size: 0.94rem; }
+    .room-sub { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+
+    .task-row {
+      display: flex; align-items: flex-start; gap: 11px; padding: 11px;
+      border: 1.5px solid #e2e8f0; border-radius: 10px; margin-bottom: 8px; cursor: pointer;
+    }
+    .task-row.checked { background: #f0fdf4; border-color: #4ade80; }
+    .task-row input[type="checkbox"] { width: 22px; height: 22px; margin: 2px 0 0 0; accent-color: var(--green); flex-shrink: 0; }
+    .task-label { font-size: 0.92rem; line-height: 1.35; }
+
+    nav.bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; background: #fff;
+      border-top: 1px solid #cbd5e1; display: flex; justify-content: space-around;
+      padding: 8px 4px; z-index: 60;
+    }
+    .nav-btn {
+      background: none; border: none; color: var(--muted); font-size: 0.74rem;
+      font-weight: 700; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer;
+    }
+    .nav-btn.active { color: var(--navy); }
+    .nav-icon { font-size: 1.25rem; }
+
+    .msg-card { border-left: 4px solid var(--navy); padding: 10px 12px; background: #f8fafc; border-radius: 8px; margin-bottom: 8px; }
+    .msg-card.urgent { border-left-color: var(--red); background: var(--red-bg); }
+    .hidden { display: none !important; }
+    #reader { width: 100%; border-radius: 12px; overflow: hidden; margin-bottom: 12px; }
+    .toast {
+      position: fixed; top: 74px; left: 50%; transform: translateX(-50%);
+      background: #0f172a; color: #fff; padding: 10px 18px; border-radius: 999px;
+      font-size: 0.85rem; font-weight: 600; z-index: 999; box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>TCS Custodial Checkpoint</h1>
+    <div class="sub" id="headerSub">Trinity Christian School • Evening Crew</div>
+  </div>
+  <button id="logoutBtn" class="btn btn-sm badge-gold hidden" onclick="logout()">Sign Out</button>
+</header>
+
+<div id="toast" class="toast hidden"></div>
+
+<!-- LOGIN VIEW -->
+<div id="loginView" class="container">
+  <div class="card" style="text-align:center;">
+    <h2>Custodian Shift Sign-In</h2>
+    <p style="font-size:0.85rem; color:var(--muted); margin-bottom:12px;">Enter your 4-digit staff PIN to load your assigned zones & checklists.</p>
+    <input type="password" id="pinInput" maxlength="6" inputmode="numeric" placeholder="••••" style="text-align:center; font-size:1.5rem; letter-spacing:8px; font-weight:700;" />
+    <div class="pin-grid">
+      <button class="pin-key" onclick="addPin('1')">1</button>
+      <button class="pin-key" onclick="addPin('2')">2</button>
+      <button class="pin-key" onclick="addPin('3')">3</button>
+      <button class="pin-key" onclick="addPin('4')">4</button>
+      <button class="pin-key" onclick="addPin('5')">5</button>
+      <button class="pin-key" onclick="addPin('6')">6</button>
+      <button class="pin-key" onclick="addPin('7')">7</button>
+      <button class="pin-key" onclick="addPin('8')">8</button>
+      <button class="pin-key" onclick="addPin('9')">9</button>
+      <button class="pin-key" onclick="clearPin()" style="font-size:0.9rem; color:var(--red);">Clear</button>
+      <button class="pin-key" onclick="addPin('0')">0</button>
+      <button class="pin-key" onclick="submitPin()" style="background:var(--navy); color:#fff; font-size:0.95rem;">Enter</button>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN APP VIEW -->
+<div id="appView" class="container hidden">
+
+  <!-- TAB 1: ZONES & ROOM CHECKLISTS -->
+  <div id="tabRooms">
+    <div class="card" style="padding:12px 14px;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <div style="font-size:0.78rem; color:var(--muted);">Assigned Today</div>
+          <div id="assignedZonesLabel" style="font-weight:700; color:var(--navy-dark);">Loading...</div>
+        </div>
+        <button class="btn btn-sm btn-outline" onclick="refreshData()">↻ Sync</button>
+      </div>
+    </div>
+
+    <!-- Room List Mode -->
+    <div id="roomPickerBox">
+      <div class="zone-pills" id="zonePills"></div>
+      <div id="roomListContainer"></div>
+    </div>
+
+    <!-- Active Room Checklist Mode -->
+    <div id="checklistBox" class="card hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <span id="activeRoomBadge" class="badge badge-blue">Zone 1</span>
+        <button class="btn btn-sm btn-outline" onclick="closeChecklist()">← All Rooms</button>
+      </div>
+      <h2 id="activeRoomTitle" style="font-size:1.15rem; margin-bottom:2px;">Room 101</h2>
+      <div id="activeRoomFloor" style="font-size:0.8rem; color:var(--muted); margin-bottom:12px;">Ed One - 1st Floor</div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <span style="font-size:0.8rem; font-weight:700; color:#334155;">REQUIRED CHECKLIST</span>
+        <button class="btn btn-sm btn-outline" onclick="checkAllTasks()">✓ Check All</button>
+      </div>
+      <div id="taskContainer"></div>
+
+      <label for="roomNotes" style="margin-top:10px;">Shift Notes (Optional — e.g., teacher left board marked "Do Not Erase")</label>
+      <textarea id="roomNotes" rows="2" placeholder="Any notes for Sixto..."></textarea>
+
+      <button id="submitCheckpointBtn" class="btn btn-green" onclick="submitCheckpoint()">✓ Verify & Log Checkpoint</button>
+    </div>
+  </div>
+
+  <!-- TAB 2: QR SCANNER -->
+  <div id="tabScan" class="hidden">
+    <div class="card">
+      <h2>Scan Zone or Room QR Sticker</h2>
+      <p style="font-size:0.84rem; color:var(--muted); margin-bottom:12px;">Point your phone camera at any TCS custodial QR sticker, or scan directly with your phone's built-in camera app.</p>
+      <div id="reader"></div>
+      <button id="startScanBtn" class="btn btn-primary" onclick="startScanner()">📷 Start Camera Scanner</button>
+      <button id="stopScanBtn" class="btn btn-outline hidden" onclick="stopScanner()">Stop Camera</button>
+    </div>
+  </div>
+
+  <!-- TAB 3: BROKEN EQUIPMENT / LOW CHEMICALS -->
+  <div id="tabAlert" class="hidden">
+    <div class="card">
+      <h2>Report Broken Equipment or Low Supplies</h2>
+      <p style="font-size:0.83rem; color:var(--muted); margin-bottom:12px;">Routes directly to Sixto's Equipment & Supply queue so nothing gets lost in cleaning logs.</p>
+
+      <label>Issue Type</label>
+      <select id="ticketCategory">
+        <option value="Equipment / Maintenance Repair">🔧 Broken Equipment / Maintenance Repair</option>
+        <option value="Chemicals / Paper Restock">🧴 Low Chemicals / Paper & Liner Restock</option>
+        <option value="Safety / Plumbing / Electrical">⚠️ Safety / Plumbing / Leak / Light Out</option>
+      </select>
+
+      <label>Zone</label>
+      <select id="ticketZone" onchange="populateTicketRooms()">
+        <option value="Zone 1">Zone 1 — Ed One 1st Floor</option>
+        <option value="Zone 2">Zone 2 — Ed One Upstairs</option>
+        <option value="Zone 3">Zone 3 — Ed Two + Basement</option>
+        <option value="Zone 4">Zone 4 — EEC North</option>
+        <option value="Zone 5">Zone 5 — EEC South</option>
+        <option value="Zone 6">Zone 6 — Downstairs Business Office</option>
+        <option value="Custodial Closet / General">Custodial Closet / General Campus</option>
+      </select>
+
+      <label>Specific Room / Area</label>
+      <select id="ticketRoom"></select>
+
+      <label>What needs attention?</label>
+      <textarea id="ticketDesc" rows="3" placeholder="e.g., Neutral floor cleaner almost empty in Ed 1 closet, or Room 104 soap dispenser jammed..."></textarea>
+
+      <button class="btn btn-amber" onclick="submitTicket()">🚨 Send Alert to Sixto</button>
+    </div>
+  </div>
+
+  <!-- TAB 4: TEAM MESSAGES -->
+  <div id="tabMessages" class="hidden">
+    <div class="card">
+      <h2>Message Sixto / Team</h2>
+      <label>Send To</label>
+      <select id="msgRecipient">
+        <option value="Sixto Navarrete (Supervisor)">Sixto Navarrete (Supervisor)</option>
+        <option value="All Team">All Evening Crew</option>
+      </select>
+      <label>Priority</label>
+      <select id="msgPriority">
+        <option value="Normal">Normal Update</option>
+        <option value="Urgent">Urgent / Immediate Attention</option>
+      </select>
+      <label>Message</label>
+      <textarea id="msgText" rows="2" placeholder="Write a quick update or coverage note..."></textarea>
+      <button class="btn btn-primary" onclick="sendMessage()">Send Message</button>
+    </div>
+
+    <div class="card">
+      <h2>Recent Team Feed</h2>
+      <div id="messagesList"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- BOTTOM NAV -->
+<nav id="bottomNav" class="bottom-nav hidden">
+  <button class="nav-btn active" id="navRooms" onclick="switchTab('Rooms')"><span class="nav-icon">📋</span>Zones</button>
+  <button class="nav-btn" id="navScan" onclick="switchTab('Scan')"><span class="nav-icon">📷</span>Scan QR</button>
+  <button class="nav-btn" id="navAlert" onclick="switchTab('Alert')"><span class="nav-icon">🔧</span>Report Issue</button>
+  <button class="nav-btn" id="navMessages" onclick="switchTab('Messages')"><span class="nav-icon">💬</span>Messages</button>
+</nav>
+
+<script>
+  const API_URL = "https://script.google.com/macros/s/AKfycbz-tJhzz8qpLLYeI4r_ClO-aEhREI-LW6y2fpKkNJf-9kB4wjho9wi0eWF71vgyxYQW-A/exec";
+
+  let currentUser = null;
+  let bootstrap = { rooms: [], todayLogs: [], messages: [], tickets: [] };
+  let selectedZone = "Zone 1";
+  let activeRoom = null;
+  let html5QrCode = null;
+
+  // Deep-link params (?room=Z1-ED1-101 or ?zone=Zone+1)
+  const urlParams = new URLSearchParams(window.location.search);
+  const deepRoomId = urlParams.get("room");
+  const deepZone = urlParams.get("zone");
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.remove("hidden");
+    setTimeout(() => t.classList.add("hidden"), 3200);
+  }
+
+  function addPin(digit) {
+    const inp = document.getElementById("pinInput");
+    if (inp.value.length < 6) inp.value += digit;
+  }
+  function clearPin() { document.getElementById("pinInput").value = ""; }
+
+  async function submitPin() {
+    const pin = document.getElementById("pinInput").value.trim();
+    if (!pin) return showToast("Enter your 4-digit PIN");
+    showToast("Signing in...");
+
+    try {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        body: JSON.stringify({ action: "login", pin: pin })
+      });
+      const data = await res.json();
+      if (!data.ok) return showToast(data.error || "Invalid PIN");
+
+      currentUser = data.user;
+      localStorage.setItem("tcs_custodian_user", JSON.stringify(currentUser));
+      await enterApp();
+    } catch (e) {
+      showToast("Connection error. Check internet.");
+    }
+  }
+
+  function logout() {
+    localStorage.removeItem("tcs_custodian_user");
+    currentUser = null;
+    location.reload();
+  }
+
+  async function enterApp() {
+    document.getElementById("loginView").classList.add("hidden");
+    document.getElementById("appView").classList.remove("hidden");
+    document.getElementById("bottomNav").classList.remove("hidden");
+    document.getElementById("logoutBtn").classList.remove("hidden");
+    document.getElementById("headerSub").textContent = `${currentUser.Name} • ${currentUser.Role}`;
+    document.getElementById("assignedZonesLabel").textContent = currentUser.Assigned_Zones || "All Zones";
+
+    await refreshData();
+
+    // Handle QR deep link automatically after login
+    if (deepRoomId) {
+      const target = bootstrap.rooms.find(r => r.Room_ID === deepRoomId);
+      if (target) {
+        selectedZone = target.Zone;
+        renderZonePills();
+        openChecklist(target);
+        return;
+      }
+    }
+    if (deepZone) {
+      selectedZone = deepZone;
+    } else if (currentUser.Assigned_Zones && currentUser.Assigned_Zones.includes("Zone")) {
+      selectedZone = currentUser.Assigned_Zones.split(",")[0].trim();
+    }
+    renderZonePills();
+    renderRooms();
+    populateTicketRooms();
+  }
+
+  async function refreshData() {
+    try {
+      const res = await fetch(`${API_URL}?action=getBootstrap`);
+      const data = await res.json();
+      if (data.ok) {
+        bootstrap = data;
+        renderZonePills();
+        renderRooms();
+        renderMessages();
+        populateTicketRooms();
+      }
+    } catch (e) {
+      showToast("Could not refresh data.");
+    }
+  }
+
+  function renderZonePills() {
+    const zones = ["Zone 1", "Zone 2", "Zone 3", "Zone 4", "Zone 5", "Zone 6"];
+    const container = document.getElementById("zonePills");
+    container.innerHTML = zones.map(z => `
+      <button class="pill ${selectedZone === z ? 'active' : ''}" onclick="selectZone('${z}')">${z}</button>
+    `).join("");
+  }
+
+  function selectZone(z) {
+    selectedZone = z;
+    renderZonePills();
+    renderRooms();
+  }
+
+  function renderRooms() {
+    const container = document.getElementById("roomListContainer");
+    const zoneRooms = bootstrap.rooms.filter(r => r.Zone === selectedZone);
+    const doneMap = {};
+    bootstrap.todayLogs.forEach(l => { doneMap[l.Room_ID] = l; });
+
+    container.innerHTML = zoneRooms.map(r => {
+      const log = doneMap[r.Room_ID];
+      return `
+        <div class="room-item ${log ? 'done' : ''}" onclick='openChecklist(${JSON.stringify(r).replace(/'/g, "&#39;")})'>
+          <div>
+            <div class="room-title">${r.Room_Name}</div>
+            <div class="room-sub">${r.Building_Floor}${log ? ` • Done by ${log.Staff_Name} (${String(log.Timestamp).split(' ')[1]})` : ''}</div>
+          </div>
+          <span class="badge ${log ? 'badge-green' : 'badge-gold'}">${log ? '✓ Done' : 'Open'}</span>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function openChecklist(room) {
+    activeRoom = room;
+    document.getElementById("roomPickerBox").classList.add("hidden");
+    document.getElementById("checklistBox").classList.remove("hidden");
+    document.getElementById("activeRoomBadge").textContent = room.Zone;
+    document.getElementById("activeRoomTitle").textContent = room.Room_Name;
+    document.getElementById("activeRoomFloor").textContent = room.Building_Floor;
+    document.getElementById("roomNotes").value = "";
+
+    const tasks = String(room.Checklist_Tasks || "").split(";").map(t => t.trim()).filter(Boolean);
+    document.getElementById("taskContainer").innerHTML = tasks.map((t, idx) => `
+      <label class="task-row" id="taskRow_${idx}">
+        <input type="checkbox" class="task-chk" value="${t.replace(/"/g, '&quot;')}" onchange="toggleTaskStyle(${idx}, this.checked)" />
+        <span class="task-label">${t}</span>
+      </label>
+    `).join("");
+  }
+
+  function toggleTaskStyle(idx, checked) {
+    const row = document.getElementById(`taskRow_${idx}`);
+    if (checked) row.classList.add("checked");
+    else row.classList.remove("checked");
+  }
+
+  function checkAllTasks() {
+    document.querySelectorAll(".task-chk").forEach((chk, idx) => {
+      chk.checked = true;
+      toggleTaskStyle(idx, true);
+    });
+  }
+
+  function closeChecklist() {
+    activeRoom = null;
+    document.getElementById("checklistBox").classList.add("hidden");
+    document.getElementById("roomPickerBox").classList.remove("hidden");
+    renderRooms();
+  }
+
+  async function submitCheckpoint() {
+    if (!activeRoom) return;
+    const checked = Array.from(document.querySelectorAll(".task-chk:checked")).map(c => c.value);
+    if (checked.length === 0) return showToast("Check off at least one task first.");
+
+    const btn = document.getElementById("submitCheckpointBtn");
+    btn.disabled = true;
+    btn.textContent = "Logging...";
+
+    try {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        body: JSON.stringify({
+          action: "logCheckpoint",
+          staffId: currentUser.Staff_ID,
+          staffName: currentUser.Name,
+          roomId: activeRoom.Room_ID,
+          zone: activeRoom.Zone,
+          roomName: activeRoom.Room_Name,
+          completedTasks: checked.join("; "),
+          notes: document.getElementById("roomNotes").value.trim()
+        })
+      });
+      const data = await res.json();
+      if (data.ok) {
+        showToast(`✓ Logged ${activeRoom.Room_Name} (${data.zoneMatch})`);
+        await refreshData();
+        closeChecklist();
+      } else {
+        showToast(data.error || "Error logging room");
+      }
+    } catch (e) {
+      showToast("Network error while logging.");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "✓ Verify & Log Checkpoint";
+    }
+  }
+
+  function populateTicketRooms() {
+    const zone = document.getElementById("ticketZone").value;
+    const sel = document.getElementById("ticketRoom");
+    const matching = bootstrap.rooms.filter(r => r.Zone === zone);
+    if (matching.length === 0) {
+      sel.innerHTML = `<option value="General">General / Supply Closet</option>`;
+    } else {
+      sel.innerHTML = matching.map(r => `<option value="${r.Room_ID}|${r.Room_Name}">${r.Room_Name}</option>`).join("");
+    }
+  }
+
+  async function submitTicket() {
+    const desc = document.getElementById("ticketDesc").value.trim();
+    if (!desc) return showToast("Describe the equipment or supply issue.");
+
+    const roomVal = document.getElementById("ticketRoom").value.split("|");
+    showToast("Sending alert to Sixto...");
+
+    try {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        body: JSON.stringify({
+          action: "createTicket",
+          staffName: currentUser.Name,
+          zone: document.getElementById("ticketZone").value,
+          roomId: roomVal[0] || "",
+          roomName: roomVal[1] || "General",
+          category: document.getElementById("ticketCategory").value,
+          description: desc
+        })
+      });
+      const data = await res.json();
+      if (data.ok) {
+        document.getElementById("ticketDesc").value = "";
+        showToast("🚨 Alert logged for Sixto!");
+        await refreshData();
+        switchTab("Rooms");
+      }
+    } catch (e) {
+      showToast("Failed to send alert.");
+    }
+  }
+
+  async function sendMessage() {
+    const text = document.getElementById("msgText").value.trim();
+    if (!text) return showToast("Type a message first.");
+
+    try {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        body: JSON.stringify({
+          action: "sendMessage",
+          senderName: currentUser.Name,
+          senderRole: currentUser.Role,
+          recipient: document.getElementById("msgRecipient").value,
+          priority: document.getElementById("msgPriority").value,
+          messageText: text
+        })
+      });
+      const data = await res.json();
+      if (data.ok) {
+        document.getElementById("msgText").value = "";
+        showToast("Message sent!");
+        await refreshData();
+      }
+    } catch (e) {
+      showToast("Failed to send message.");
+    }
+  }
+
+  function renderMessages() {
+    const list = document.getElementById("messagesList");
+    if (!bootstrap.messages || bootstrap.messages.length === 0) {
+      list.innerHTML = `<p style="font-size:0.85rem; color:var(--muted);">No messages yet today.</p>`;
+      return;
+    }
+    list.innerHTML = bootstrap.messages.map(m => `
+      <div class="msg-card ${m.Priority === 'Urgent' ? 'urgent' : ''}">
+        <div style="display:flex; justify-content:space-between; font-size:0.76rem; color:var(--muted); margin-bottom:4px;">
+          <strong>${m.Sender_Name} → ${m.Recipient}</strong>
+          <span>${m.Timestamp}</span>
+        </div>
+        <div style="font-size:0.9rem;">${m.Message_Text}</div>
+      </div>
+    `).join("");
+  }
+
+  function switchTab(tab) {
+    ["Rooms", "Scan", "Alert", "Messages"].forEach(t => {
+      document.getElementById(`tab${t}`).classList.add("hidden");
+      document.getElementById(`nav${t}`).classList.remove("active");
+    });
+    document.getElementById(`tab${tab}`).classList.remove("hidden");
+    document.getElementById(`nav${tab}`).classList.add("active");
+    if (tab !== "Scan") stopScanner();
+  }
+
+  function startScanner() {
+    document.getElementById("startScanBtn").classList.add("hidden");
+    document.getElementById("stopScanBtn").classList.remove("hidden");
+    html5QrCode = new Html5Qrcode("reader");
+    html5QrCode.start(
+      { facingMode: "environment" },
+      { fps: 10, qrbox: { width: 240, height: 240 } },
+      (decodedText) => {
+        stopScanner();
+        try {
+          const u = new URL(decodedText);
+          const rId = u.searchParams.get("room");
+          const zName = u.searchParams.get("zone");
+          if (rId) {
+            const roomObj = bootstrap.rooms.find(r => r.Room_ID === rId);
+            if (roomObj) {
+              selectedZone = roomObj.Zone;
+              switchTab("Rooms");
+              renderZonePills();
+              openChecklist(roomObj);
+              return;
+            }
+          }
+          if (zName) {
+            selectedZone = zName;
+            switchTab("Rooms");
+            renderZonePills();
+            renderRooms();
+            return;
+          }
+        } catch (err) {
+          // Plain Room_ID fallback
+          const roomObj = bootstrap.rooms.find(r => r.Room_ID === decodedText.trim());
+          if (roomObj) {
+            selectedZone = roomObj.Zone;
+            switchTab("Rooms");
+            renderZonePills();
+            openChecklist(roomObj);
+          } else {
+            showToast("Unrecognized QR code.");
+          }
+        }
+      }
+    ).catch(() => showToast("Camera access denied or unavailable."));
+  }
+
+  function stopScanner() {
+    if (html5QrCode && html5QrCode.isScanning) {
+      html5QrCode.stop().catch(() => {});
+    }
+    document.getElementById("startScanBtn").classList.remove("hidden");
+    document.getElementById("stopScanBtn").classList.add("hidden");
+  }
+
+  // Auto-restore session if already signed in
+  window.addEventListener("DOMContentLoaded", () => {
+    const saved = localStorage.getItem("tcs_custodian_user");
+    if (saved) {
+      currentUser = JSON.parse(saved);
+      enterApp();
+    }
+  });
+</script>
+</body>
+</html>
