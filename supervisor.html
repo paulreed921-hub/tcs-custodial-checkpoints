@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>TCS Supervisor Command — Facilities</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --dark: #0f172a;
+      --navy: #1e3a8a;
+      --text: #0f172a;
+      --muted: #64748b;
+      --green: #15803d;
+      --green-bg: #dcfce7;
+      --amber: #b45309;
+      --amber-bg: #fef3c7;
+      --red: #b91c1c;
+      --red-bg: #fee2e2;
+      --border: #cbd5e1;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 84px; }
+    header {
+      background: linear-gradient(135deg, #0f172a, #1e3a8a);
+      color: #fff; padding: 16px; position: sticky; top: 0; z-index: 50;
+      display: flex; justify-content: space-between; align-items: center;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+    }
+    header h1 { font-size: 1.05rem; font-weight: 700; }
+    header .sub { font-size: 0.78rem; color: #cbd5e1; margin-top: 2px; }
+    .container { max-width: 820px; margin: 0 auto; padding: 14px; }
+    .card {
+      background: var(--card); border-radius: 14px; padding: 16px; margin-bottom: 14px;
+      border: 1px solid #e2e8f0; box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card h2 { font-size: 1rem; margin-bottom: 10px; color: var(--dark); display: flex; justify-content: space-between; align-items: center; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+    .kpi { background: #fff; border-radius: 12px; padding: 12px; border: 1px solid #e2e8f0; text-align: center; }
+    .kpi-num { font-size: 1.45rem; font-weight: 800; color: var(--navy); }
+    .kpi-lbl { font-size: 0.74rem; color: var(--muted); font-weight: 600; margin-top: 2px; }
+
+    .zone-bar-wrap { margin-bottom: 12px; }
+    .zone-bar-top { display: flex; justify-content: space-between; font-size: 0.85rem; font-weight: 700; margin-bottom: 4px; }
+    .bar-track { height: 12px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--green); transition: width 0.3s ease; }
+
+    .badge { padding: 3px 9px; border-radius: 999px; font-size: 0.73rem; font-weight: 700; display: inline-block; }
+    .badge-green { background: var(--green-bg); color: var(--green); }
+    .badge-amber { background: var(--amber-bg); color: var(--amber); }
+    .badge-red { background: var(--red-bg); color: var(--red); }
+    .badge-blue { background: #dbeafe; color: #1e40af; }
+
+    label { display: block; font-size: 0.8rem; font-weight: 600; color: #334155; margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: 10px;
+      font-size: 0.92rem; background: #fff; color: var(--text); margin-bottom: 10px;
+    }
+    .btn {
+      padding: 11px 14px; border: none; border-radius: 10px; font-size: 0.9rem;
+      font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn-block { width: 100%; }
+    .btn-primary { background: var(--navy); color: #fff; }
+    .btn-green { background: var(--green); color: #fff; }
+    .btn-outline { background: #fff; color: var(--navy); border: 1.5px solid var(--navy); }
+    .btn-sm { padding: 6px 10px; font-size: 0.78rem; }
+
+    .item-row { padding: 12px; border: 1.5px solid #e2e8f0; border-radius: 11px; margin-bottom: 9px; background: #fff; }
+    .item-row.urgent { border-left: 4px solid var(--red); background: #fef2f2; }
+    .item-row.resolved { opacity: 0.65; background: #f8fafc; }
+
+    .zone-check-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 6px 0 10px; }
+    .z-chk {
+      display: flex; align-items: center; gap: 6px; font-size: 0.82rem; font-weight: 600;
+      padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 8px; background: #f8fafc; cursor: pointer;
+    }
+    .z-chk input { width: auto; margin: 0; }
+
+    nav.bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; background: #fff;
+      border-top: 1px solid #cbd5e1; display: flex; justify-content: space-around; padding: 8px 4px; z-index: 60;
+    }
+    .nav-btn {
+      background: none; border: none; color: var(--muted); font-size: 0.73rem;
+      font-weight: 700; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer;
+    }
+    .nav-btn.active { color: var(--navy); }
+    .nav-icon { font-size: 1.2rem; }
+    .hidden { display: none !important; }
+    .toast {
+      position: fixed; top: 72px; left: 50%; transform: translateX(-50%);
+      background: #0f172a; color: #fff; padding: 10px 18px; border-radius: 999px;
+      font-size: 0.84rem; font-weight: 600; z-index: 999; box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>TCS Supervisor Command</h1>
+    <div class="sub" id="supSub">Facilities Director Dashboard</div>
+  </div>
+  <div style="display:flex; gap:8px;">
+    <button id="syncBtn" class="btn btn-sm btn-outline hidden" style="color:#fff; border-color:#93c5fd;" onclick="loadDashboard()">↻ Sync</button>
+    <button id="logoutBtn" class="btn btn-sm" style="background:#fef3c7; color:#92400e;" onclick="logout()">Sign Out</button>
+  </div>
+</header>
+
+<div id="toast" class="toast hidden"></div>
+
+<!-- LOGIN VIEW -->
+<div id="loginView" class="container" style="max-width:440px;">
+  <div class="card" style="text-align:center;">
+    <h2 style="justify-content:center;">Supervisor Sign-In</h2>
+    <p style="font-size:0.84rem; color:var(--muted); margin-bottom:12px;">Enter your Supervisor PIN (Default test PIN: <strong>9999</strong>)</p>
+    <input type="password" id="supPin" inputmode="numeric" maxlength="6" placeholder="••••" style="text-align:center; font-size:1.5rem; letter-spacing:8px; font-weight:700;" />
+    <button class="btn btn-primary btn-block" onclick="loginSupervisor()">Open Command Dashboard</button>
+  </div>
+</div>
+
+<!-- DASHBOARD VIEW -->
+<div id="dashView" class="container hidden">
+
+  <!-- TAB 1: LIVE CAMPUS PROGRESS & FEED -->
+  <div id="tabLive">
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-num" id="kpiDone">0/74</div>
+        <div class="kpi-lbl">Checkpoints Today</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-num" id="kpiTickets" style="color:var(--red);">0</div>
+        <div class="kpi-lbl">Open Alerts</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-num" id="kpiCross" style="color:var(--amber);">0</div>
+        <div class="kpi-lbl">Cross-Coverage</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Zone Completion Tonight <span id="serverDateBadge" class="badge badge-blue">Today</span></h2>
+      <div id="zoneProgressContainer"></div>
+    </div>
+
+    <div class="card">
+      <h2>Live Checkpoint Scan Feed</h2>
+      <div id="liveLogsContainer"></div>
+    </div>
+  </div>
+
+  <!-- TAB 2: EQUIPMENT & SUPPLY ALERTS -->
+  <div id="tabTickets" class="hidden">
+    <div class="card">
+      <h2>Open Equipment & Supply Alerts</h2>
+      <p style="font-size:0.82rem; color:var(--muted); margin-bottom:10px;">Broken equipment, plumbing/lights, and low chemical or paper stock reported by the evening crew.</p>
+      <div id="openTicketsContainer"></div>
+    </div>
+
+    <div class="card">
+      <h2>Recently Resolved</h2>
+      <div id="resolvedTicketsContainer"></div>
+    </div>
+  </div>
+
+  <!-- TAB 3: TEAM BROADCAST & MESSAGES -->
+  <div id="tabMsgs" class="hidden">
+    <div class="card">
+      <h2>Broadcast Shift Instructions</h2>
+      <label>Recipient</label>
+      <select id="supMsgRecipient">
+        <option value="All Team">All Evening Crew (Broadcast)</option>
+        <option value="Paul Reed">Paul Reed</option>
+        <option value="Beverly">Beverly</option>
+        <option value="Trent">Trent</option>
+        <option value="Christina">Christina</option>
+      </select>
+      <label>Priority</label>
+      <select id="supMsgPriority">
+        <option value="Normal">Normal Shift Note</option>
+        <option value="Urgent">Urgent / Coverage Change</option>
+      </select>
+      <label>Message</label>
+      <textarea id="supMsgText" rows="2" placeholder="e.g., Christina is out tonight—Paul please cover EEC South main restrooms..."></textarea>
+      <button class="btn btn-primary btn-block" onclick="postSupMessage()">Send Shift Update</button>
+    </div>
+
+    <div class="card">
+      <h2>Team Message Log</h2>
+      <div id="supMsgList"></div>
+    </div>
+  </div>
+
+  <!-- TAB 4: DYNAMIC STAFF & ZONE ROSTER -->
+  <div id="tabRoster" class="hidden">
+    <div class="card">
+      <h2>Dynamic Zone Assignments & PINs</h2>
+      <p style="font-size:0.82rem; color:var(--muted); margin-bottom:12px;">Reassign zones to any custodian for tonight's shift, update PINs, or toggle active status. Changes save immediately to Google Sheets.</p>
+      <div id="rosterContainer"></div>
+    </div>
+
+    <div class="card">
+      <h2>Add New Staff Member</h2>
+      <label>Full Name</label>
+      <input type="text" id="newStaffName" placeholder="e.g., Marcus Johnson" />
+      <label>Role</label>
+      <select id="newStaffRole">
+        <option value="Custodian">Custodian</option>
+        <option value="Supervisor">Supervisor</option>
+      </select>
+      <label>4-Digit PIN</label>
+      <input type="text" id="newStaffPin" maxlength="6" placeholder="e.g., 2004" />
+      <label>Assigned Zones (e.g., Zone 5, Zone 6)</label>
+      <input type="text" id="newStaffZones" placeholder="Zone 5" />
+      <button class="btn btn-green btn-block" onclick="addStaff()">+ Add to Staff Roster</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- BOTTOM NAV -->
+<nav id="bottomNav" class="bottom-nav hidden">
+  <button class="nav-btn active" id="navLive" onclick="switchTab('Live')"><span class="nav-icon">📊</span>Live Status</button>
+  <button class="nav-btn" id="navTickets" onclick="switchTab('Tickets')"><span class="nav-icon">🔧</span>Alerts</button>
+  <button class="nav-btn" id="navMsgs" onclick="switchTab('Msgs')"><span class="nav-icon">📢</span>Broadcast</button>
+  <button class="nav-btn" id="navRoster" onclick="switchTab('Roster')"><span class="nav-icon">👥</span>Assign Zones</button>
+</nav>
+
+<script>
+  const API_URL = "https://script.google.com/macros/s/AKfycbz-tJhzz8qpLLYeI4r_ClO-aEhREI-LW6y2fpKkNJf-9kB4wjho9wi0eWF71vgyxYQW-A/exec";
+  let supUser = null;
+  let dataCache = null;
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.remove("hidden");
+    setTimeout(() => t.classList.add("hidden"), 3200);
+  }
+
+  async function loginSupervisor() {
+    const pin = document.getElementById("supPin").value.trim();
+    if (!pin) return showToast("Enter Supervisor PIN");
+    showToast("Verifying...");
+
+    try {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        body: JSON.stringify({ action: "login", pin: pin })
+      });
+      const data = await res.json();
+      if (!data.ok) return showToast(data.error || "Invalid PIN");
+      if (String(data.user.Role).toLowerCase() !== "supervisor") {
+        return showToast("Access restricted to Supervisor accounts.");
+      }
+      supUser = data.user;
+      localStorage.setItem("tcs_sup_user", JSON.stringify(supUser));
+      enterDashboard();
+    } catch (e) {
+      showToast("Connection error.");
+    }
+  }
+
+  function logout() {
+    localStorage.removeItem("tcs_sup_user");
+    location.reload();
+  }
+
+  async function enterDashboard() {
+    document.getElementById("loginView").classList.add("hidden");
+    document.getElementById("dashView").classList.remove("hidden");
+    document.getElementById("bottomNav").classList.remove("hidden");
+    document.getElementById("syncBtn").classList.remove("hidden");
+    document.getElementById("supSub").textContent = `${supUser.Name} • Supervisor Command`;
+    await loadDashboard();
+  }
+
+  async function loadDashboard() {
+    try {
+      const res = await fetch(`${API_URL}?action=getBootstrap`);
+      const data = await res.json();
+      if (!data.ok) return;
+      dataCache = data;
+      renderLive();
+      renderTickets();
+      renderMessages();
+      renderRoster();
+    } catch (e) {
+      showToast("Sync error.");
+    }
+  }
+
+  function renderLive() {
+    const rooms = dataCache.rooms || [];
+    const logs = dataCache.todayLogs || [];
+    const tickets = (dataCache.tickets || []).filter(t => t.Status === "Open");
+
+    const uniqueDoneIds = new Set(logs.map(l => l.Room_ID));
+    const crossCount = logs.filter(l => l.Assigned_Zone_Match === "Cross-Coverage").length;
+
+    document.getElementById("kpiDone").textContent = `${uniqueDoneIds.size}/${rooms.length}`;
+    document.getElementById("kpiTickets").textContent = tickets.length;
+    document.getElementById("kpiCross").textContent = crossCount;
+    document.getElementById("serverDateBadge").textContent = dataCache.serverDate || "Today";
+
+    const zones = ["Zone 1", "Zone 2", "Zone 3", "Zone 4", "Zone 5", "Zone 6"];
+    const zLabels = {
+      "Zone 1": "Zone 1 — Ed One 1st Floor",
+      "Zone 2": "Zone 2 — Ed One Upstairs",
+      "Zone 3": "Zone 3 — Ed Two + Basement",
+      "Zone 4": "Zone 4 — EEC North",
+      "Zone 5": "Zone 5 — EEC South",
+      "Zone 6": "Zone 6 — Downstairs Business Office"
+    };
+
+    document.getElementById("zoneProgressContainer").innerHTML = zones.map(z => {
+      const zRooms = rooms.filter(r => r.Zone === z);
+      const zDone = zRooms.filter(r => uniqueDoneIds.has(r.Room_ID)).length;
+      const pct = zRooms.length ? Math.round((zDone / zRooms.length) * 100) : 0;
+      const assignedStaff = (dataCache.staff || [])
+        .filter(s => s.Active && s.Role === "Custodian" && String(s.Assigned_Zones).includes(z))
+        .map(s => s.Name).join(", ") || "Unassigned";
+
+      return `
+        <div class="zone-bar-wrap">
+          <div class="zone-bar-top">
+            <span>${zLabels[z]} <small style="color:var(--muted); font-weight:500;">(${assignedStaff})</small></span>
+            <span>${zDone}/${zRooms.length} (${pct}%)</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+        </div>
+      `;
+    }).join("");
+
+    const feed = document.getElementById("liveLogsContainer");
+    if (logs.length === 0) {
+      feed.innerHTML = `<p style="font-size:0.85rem; color:var(--muted);">No checkpoints scanned yet today.</p>`;
+      return;
+    }
+
+    feed.innerHTML = logs.slice(0, 30).map(l => `
+      <div class="item-row">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+          <strong>${l.Room_Name} <span style="color:var(--muted); font-weight:500;">(${l.Zone})</span></strong>
+          <span class="badge ${l.Assigned_Zone_Match === 'Cross-Coverage' ? 'badge-amber' : 'badge-green'}">${l.Assigned_Zone_Match}</span>
+        </div>
+        <div style="font-size:0.82rem; color:#334155;">Completed by <strong>${l.Staff_Name}</strong> at ${l.Timestamp}</div>
+        ${l.Custodian_Notes ? `<div style="font-size:0.8rem; color:var(--navy); margin-top:4px;">📝 Note: ${l.Custodian_Notes}</div>` : ''}
+      </div>
+    `).join("");
+  }
+
+  function renderTickets() {
+    const all = dataCache.tickets || [];
+    const open = all.filter(t => t.Status !== "Resolved");
+    const resolved = all.filter(t => t.Status === "Resolved");
+
+    const openBox = document.getElementById("openTicketsContainer");
+    openBox.innerHTML = open.length === 0
+      ? `<p style="font-size:0.85rem; color:var(--muted);">No open maintenance or supply alerts.</p>`
+      : open.map(t => `
+        <div class="item-row urgent">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+            <span class="badge badge-red">${t.Category}</span>
+            <span style="font-size:0.76rem; color:var(--muted);">${t.Timestamp}</span>
+          </div>
+          <div style="font-weight:700; font-size:0.94rem;">${t.Zone} — ${t.Room_Name}</div>
+          <div style="font-size:0.88rem; margin:5px 0 8px;">${t.Description}</div>
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:0.78rem; color:var(--muted);">Reported by ${t.Staff_Name}</span>
+            <button class="btn btn-sm btn-green" onclick="resolveTicket('${t.Ticket_ID}')">✓ Mark Resolved</button>
+          </div>
+        </div>
+      `).join("");
+
+    const resBox = document.getElementById("resolvedTicketsContainer");
+    resBox.innerHTML = resolved.length === 0
+      ? `<p style="font-size:0.85rem; color:var(--muted);">No resolved tickets yet.</p>`
+      : resolved.slice(0, 15).map(t => `
+        <div class="item-row resolved">
+          <div style="font-weight:700; font-size:0.88rem;">${t.Zone} — ${t.Room_Name} (${t.Category})</div>
+          <div style="font-size:0.82rem;">${t.Description}</div>
+          <div style="font-size:0.75rem; color:var(--green); margin-top:4px;">✓ Resolved by ${t.Resolved_By} on ${t.Resolved_Timestamp}</div>
+        </div>
+      `).join("");
+  }
+
+  async function resolveTicket(ticketId) {
+    showToast("Resolving alert...");
+    try {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        body: JSON.stringify({
+          action: "resolveTicket",
+          ticketId: ticketId,
+          resolvedBy: supUser.Name
+        })
+      });
+      const data = await res.json();
+      if (data.ok) {
+        showToast("✓ Ticket marked resolved!");
+        await loadDashboard();
+      }
+    } catch (e) {
+      showToast("Error resolving ticket.");
+    }
+  }
+
+  async function postSupMessage() {
+    const text = document.getElementById("supMsgText").value.trim();
+    if (!text) return showToast("Enter a message first.");
+    try {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        body: JSON.stringify({
+          action: "sendMessage",
+          senderName: supUser.Name,
+          senderRole: "Supervisor",
+          recipient: document.getElementById("supMsgRecipient").value,
+          priority: document.getElementById("supMsgPriority").value,
+          messageText: text
+        })
+      });
+      const data = await res.json();
+      if (data.ok) {
+        document.getElementById("supMsgText").value = "";
+        showToast("📢 Broadcast sent!");
+        await loadDashboard();
+      }
+    } catch (e) {
+      showToast("Error sending broadcast.");
+    }
+  }
+
+  function renderMessages() {
+    const msgs = dataCache.messages || [];
+    document.getElementById("supMsgList").innerHTML = msgs.length === 0
+      ? `<p style="font-size:0.85rem; color:var(--muted);">No messages yet.</p>`
+      : msgs.map(m => `
+        <div class="item-row ${m.Priority === 'Urgent' ? 'urgent' : ''}">
+          <div style="display:flex; justify-content:space-between; font-size:0.76rem; color:var(--muted); margin-bottom:4px;">
+            <strong>${m.Sender_Name} (${m.Sender_Role}) → ${m.Recipient}</strong>
+            <span>${m.Timestamp}</span>
+          </div>
+          <div style="font-size:0.9rem;">${m.Message_Text}</div>
+        </div>
+      `).join("");
+  }
+
+  function renderRoster() {
+    const staff = dataCache.staff || [];
+    const allZones = ["Zone 1", "Zone 2", "Zone 3", "Zone 4", "Zone 5", "Zone 6"];
+
+    document.getElementById("rosterContainer").innerHTML = staff.map(s => {
+      const currentZ = String(s.Assigned_Zones || "");
+      const isSup = s.Role === "Supervisor";
+      return `
+        <div class="item-row" id="staffCard_${s.Staff_ID}">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <div>
+              <strong style="font-size:0.98rem;">${s.Name}</strong>
+              <span class="badge ${isSup ? 'badge-blue' : 'badge-green'}" style="margin-left:6px;">${s.Role}</span>
+            </div>
+            <label style="display:flex; align-items:center; gap:5px; margin:0; font-size:0.8rem;">
+              <input type="checkbox" id="act_${s.Staff_ID}" ${s.Active ? 'checked' : ''} style="width:auto; margin:0;" /> Active
+            </label>
+          </div>
+
+          ${isSup ? `<div style="font-size:0.82rem; color:var(--muted); margin-bottom:8px;">Access: All Zones</div>` : `
+            <div style="font-size:0.78rem; font-weight:700; color:#334155;">Assigned Zones Tonight:</div>
+            <div class="zone-check-grid">
+              ${allZones.map(z => `
+                <label class="z-chk">
+                  <input type="checkbox" class="zchk_${s.Staff_ID}" value="${z}" ${currentZ.includes(z) ? 'checked' : ''} />
+                  ${z}
+                </label>
+              `).join("")}
+            </div>
+          `}
+
+          <div style="display:flex; gap:8px; align-items:center;">
+            <input type="text" id="pin_${s.Staff_ID}" placeholder="New PIN (leave blank to keep)" style="margin:0; font-size:0.84rem; padding:8px 10px;" />
+            <button class="btn btn-sm btn-primary" onclick="saveStaff('${s.Staff_ID}', ${isSup})">Save</button>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  async function saveStaff(staffId, isSup) {
+    const active = document.getElementById(`act_${staffId}`).checked;
+    const pin = document.getElementById(`pin_${staffId}`).value.trim();
+    let assignedZones = "All Zones";
+
+    if (!isSup) {
+      const checked = Array.from(document.querySelectorAll(`.zchk_${staffId}:checked`)).map(c => c.value);
+      assignedZones = checked.length ? checked.join(", ") : "Unassigned";
+    }
+
+    showToast("Saving assignment...");
+    try {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        body: JSON.stringify({
+          action: "updateStaff",
+          staffId: staffId,
+          assignedZones: assignedZones,
+          pin: pin || undefined,
+          active: active
+        })
+      });
+      const data = await res.json();
+      if (data.ok) {
+        showToast("✓ Staff assignment updated!");
+        await loadDashboard();
+      }
+    } catch (e) {
+      showToast("Error saving staff update.");
+    }
+  }
+
+  async function addStaff() {
+    const name = document.getElementById("newStaffName").value.trim();
+    const pin = document.getElementById("newStaffPin").value.trim();
+    if (!name || !pin) return showToast("Name and PIN are required.");
+
+    try {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        body: JSON.stringify({
+          action: "addStaff",
+          name: name,
+          role: document.getElementById("newStaffRole").value,
+          pin: pin,
+          assignedZones: document.getElementById("newStaffZones").value.trim() || "Unassigned"
+        })
+      });
+      const data = await res.json();
+      if (data.ok) {
+        document.getElementById("newStaffName").value = "";
+        document.getElementById("newStaffPin").value = "";
+        document.getElementById("newStaffZones").value = "";
+        showToast("✓ Staff member added!");
+        await loadDashboard();
+      }
+    } catch (e) {
+      showToast("Error adding staff.");
+    }
+  }
+
+  function switchTab(tab) {
+    ["Live", "Tickets", "Msgs", "Roster"].forEach(t => {
+      document.getElementById(`tab${t}`).classList.add("hidden");
+      document.getElementById(`nav${t}`).classList.remove("active");
+    });
+    document.getElementById(`tab${tab}`).classList.remove("hidden");
+    document.getElementById(`nav${tab}`).classList.add("active");
+  }
+
+  window.addEventListener("DOMContentLoaded", () => {
+    const saved = localStorage.getItem("tcs_sup_user");
+    if (saved) {
+      supUser = JSON.parse(saved);
+      enterDashboard();
+    }
+  });
+</script>
+</body>
+</html>
