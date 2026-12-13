@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+  <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -281,7 +281,6 @@
   let activeRoom = null;
   let html5QrCode = null;
 
-  // Deep-link params (?room=Z1-ED1-101 or ?zone=Zone+1)
   const urlParams = new URLSearchParams(window.location.search);
   const deepRoomId = urlParams.get("room");
   const deepZone = urlParams.get("zone");
@@ -297,7 +296,10 @@
     const inp = document.getElementById("pinInput");
     if (inp.value.length < 6) inp.value += digit;
   }
-  function clearPin() { document.getElementById("pinInput").value = ""; }
+
+  function clearPin() {
+    document.getElementById("pinInput").value = "";
+  }
 
   async function submitPin() {
     const pin = document.getElementById("pinInput").value.trim();
@@ -336,7 +338,6 @@
 
     await refreshData();
 
-    // Handle QR deep link automatically after login
     if (deepRoomId) {
       const target = bootstrap.rooms.find(r => r.Room_ID === deepRoomId);
       if (target) {
@@ -353,6 +354,7 @@
     }
     renderZonePills();
     renderRooms();
+    populateTicketZones();
     populateTicketRooms();
   }
 
@@ -365,24 +367,26 @@
         renderZonePills();
         renderRooms();
         renderMessages();
+        populateTicketZones();
         populateTicketRooms();
       }
-    
     } catch (e) {
       showToast("Could not refresh data.");
     }
-    function getAvailableZones() {
-  const baseZones = ["Zone 1", "Zone 2", "Zone 3", "Zone 4", "Zone 5", "Zone 6"];
-  const sheetZones = (bootstrap.rooms || []).map(r => String(r.Zone || "").trim()).filter(Boolean);
-  const allZones = Array.from(new Set([...baseZones, ...sheetZones]));
-  return allZones.sort((a, b) => {
-    const numA = parseInt(a.replace(/\D/g, ""), 10) || 999;
-    const numB = parseInt(b.replace(/\D/g, ""), 10) || 999;
-    return numA - numB || a.localeCompare(b);
-  });
-}
+  }
 
- function renderZonePills() {
+  function getAvailableZones() {
+    const baseZones = ["Zone 1", "Zone 2", "Zone 3", "Zone 4", "Zone 5", "Zone 6"];
+    const sheetZones = (bootstrap.rooms || []).map(r => String(r.Zone || "").trim()).filter(Boolean);
+    const allZones = Array.from(new Set([...baseZones, ...sheetZones]));
+    return allZones.sort((a, b) => {
+      const numA = parseInt(a.replace(/\D/g, ""), 10) || 999;
+      const numB = parseInt(b.replace(/\D/g, ""), 10) || 999;
+      return numA - numB || a.localeCompare(b);
+    });
+  }
+
+  function renderZonePills() {
     const zones = getAvailableZones();
     const container = document.getElementById("zonePills");
     container.innerHTML = zones.map(z => `
@@ -398,12 +402,13 @@
       `<option value="Custodial Closet / General">Custodial Closet / General Campus</option>`;
     if (current) sel.value = current;
   }
+
   function selectZone(z) {
     selectedZone = z;
     renderZonePills();
     renderRooms();
   }
-  
+
   function renderRooms() {
     const container = document.getElementById("roomListContainer");
     const zoneRooms = bootstrap.rooms.filter(r => r.Zone === selectedZone);
@@ -629,7 +634,6 @@
             return;
           }
         } catch (err) {
-          // Plain Room_ID fallback
           const roomObj = bootstrap.rooms.find(r => r.Room_ID === decodedText.trim());
           if (roomObj) {
             selectedZone = roomObj.Zone;
@@ -652,7 +656,6 @@
     document.getElementById("stopScanBtn").classList.add("hidden");
   }
 
-  // Auto-restore session if already signed in
   window.addEventListener("DOMContentLoaded", () => {
     const saved = localStorage.getItem("tcs_custodian_user");
     if (saved) {
