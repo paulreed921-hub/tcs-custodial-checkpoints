@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -233,6 +233,29 @@
 
 <script>
   const API_URL = "https://script.google.com/macros/s/AKfycbz-tJhzz8qpLLYeI4r_ClO-aEhREI-LW6y2fpKkNJf-9kB4wjho9wi0eWF71vgyxYQW-A/exec";
+  const ALL_ZONES = [
+    "Zone 1",
+    "Zone 2",
+    "Zone 3",
+    "Zone 4",
+    "Zone 5",
+    "Zone 6",
+    "Zone 7",
+    "Zone 8",
+    "Zone 9"
+  ];
+  const ZONE_LABELS = {
+    "Zone 1": "Zone 1 — Ed One 1st Floor",
+    "Zone 2": "Zone 2 — Ed One Upstairs",
+    "Zone 3": "Zone 3 — Ed Two + Basement",
+    "Zone 4": "Zone 4 — EEC North",
+    "Zone 5": "Zone 5 — EEC South",
+    "Zone 6": "Zone 6 — Downstairs Business Office",
+    "Zone 7": "Zone 7",
+    "Zone 8": "Zone 8",
+    "Zone 9": "Zone 9"
+  };
+
   let supUser = null;
   let dataCache = null;
 
@@ -289,7 +312,6 @@
       renderLive();
       renderTickets();
       renderMessages();
-      alert("About to render roster");
       renderRoster();
     } catch (e) {
       showToast("Sync error.");
@@ -300,7 +322,6 @@
     const rooms = dataCache.rooms || [];
     const logs = dataCache.todayLogs || [];
     const tickets = (dataCache.tickets || []).filter(t => t.Status === "Open");
-    console.log(dataCache.staff);
     const uniqueDoneIds = new Set(logs.map(l => l.Room_ID));
     const crossCount = logs.filter(l => l.Assigned_Zone_Match === "Cross-Coverage").length;
 
@@ -308,20 +329,19 @@
     document.getElementById("kpiTickets").textContent = tickets.length;
     document.getElementById("kpiCross").textContent = crossCount;
     document.getElementById("serverDateBadge").textContent = dataCache.serverDate || "Today";
- 
-const zones = ALL_ZONES;
-    document.getElementById("zoneProgressContainer").innerHTML = zones.map(z => {
+
+    document.getElementById("zoneProgressContainer").innerHTML = ALL_ZONES.map(z => {
       const zRooms = rooms.filter(r => r.Zone === z);
       const zDone = zRooms.filter(r => uniqueDoneIds.has(r.Room_ID)).length;
       const pct = zRooms.length ? Math.round((zDone / zRooms.length) * 100) : 0;
       const assignedStaff = (dataCache.staff || [])
-        .filter(s => s.Active && s.Role === "Custodian" && String(s.Assigned_Zones).includes(z))
+        .filter(s => s.Active && s.Role === "Custodian" && String(s.Assigned_Zones).split(",").map(x => x.trim()).includes(z))
         .map(s => s.Name).join(", ") || "Unassigned";
 
       return `
         <div class="zone-bar-wrap">
           <div class="zone-bar-top">
-            <span> ${ZONE_LABELS[z] || z} <small style="color:var(--muted); font-weight:500;">(${assignedStaff})</small></span>
+            <span>${ZONE_LABELS[z] || z} <small style="color:var(--muted); font-weight:500;">(${assignedStaff})</small></span>
             <span>${zDone}/${zRooms.length} (${pct}%)</span>
           </div>
           <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
@@ -442,24 +462,13 @@ const zones = ALL_ZONES;
           <div style="font-size:0.9rem;">${m.Message_Text}</div>
         </div>
       `).join("");
-  } 
-function renderRoster() {
+  }
+
+  function renderRoster() {
     const staff = dataCache.staff || [];
-alert("Staff Count: " + staff.length);
-    const allZones = [
-      "Zone 1",
-      "Zone 2",
-      "Zone 3",
-      "Zone 4",
-      "Zone 5",
-      "Zone 6",
-      "Zone 7",
-      "Zone 8",
-      "Zone 9"
-    ];
     document.getElementById("rosterContainer").innerHTML = staff.map(s => {
-      const currentZ = String(s.Assigned_Zones || "");
-      const isSup = s.Role === "Supervisor";
+      const assignedList = String(s.Assigned_Zones || "").split(",").map(x => x.trim());
+      const isSup = String(s.Role).toLowerCase() === "supervisor";
       return `
         <div class="item-row" id="staffCard_${s.Staff_ID}">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
@@ -468,57 +477,53 @@ alert("Staff Count: " + staff.length);
               <span class="badge ${isSup ? 'badge-blue' : 'badge-green'}" style="margin-left:6px;">${s.Role}</span>
             </div>
             <label style="display:flex; align-items:center; gap:5px; margin:0; font-size:0.8rem;">
-              <input type="checkbox" id="act_${s.Staff_ID}" ${s.Active ? 'checked' : ''} style="width:auto; margin:0;" /> Active
+              <input type="checkbox" id="active_${s.Staff_ID}" ${s.Active ? "checked" : ""} style="width:auto; margin:0;" /> Active
             </label>
           </div>
-
-          ${isSup ? `<div style="font-size:0.82rem; color:var(--muted); margin-bottom:8px;">Access: All Zones</div>` : `
-            <div style="font-size:0.78rem; font-weight:700; color:#334155;">Assigned Zones Tonight:</div>
+          <label>PIN</label>
+          <input type="text" id="pin_${s.Staff_ID}" value="${s.PIN || ""}" maxlength="6" />
+          ${isSup ? `<p style="font-size:0.8rem; color:var(--muted); margin-bottom:8px;">Supervisors have access to All Zones.</p>` : `
+            <label>Assigned Zones</label>
             <div class="zone-check-grid">
-              ${allZones.map(z => `
+              ${ALL_ZONES.map(z => `
                 <label class="z-chk">
-                  <input type="checkbox" class="zchk_${s.Staff_ID}" value="${z}" ${currentZ.includes(z) ? 'checked' : ''} />
-                  ${z}
+                  <input type="checkbox" name="zones_${s.Staff_ID}" value="${z}" ${assignedList.includes(z) ? "checked" : ""} /> ${z}
                 </label>
               `).join("")}
             </div>
           `}
-
-          <div style="display:flex; gap:8px; align-items:center;">
-            <input type="text" id="pin_${s.Staff_ID}" placeholder="New PIN (leave blank to keep)" style="margin:0; font-size:0.84rem; padding:8px 10px;" />
-            <button class="btn btn-sm btn-primary" onclick="saveStaff('${s.Staff_ID}', ${isSup})">Save</button>
-          </div>
+          <button class="btn btn-primary btn-sm btn-block" onclick="saveStaff('${s.Staff_ID}', ${isSup})">Save Changes</button>
         </div>
       `;
     }).join("");
   }
 
   async function saveStaff(staffId, isSup) {
-    const active = document.getElementById(`act_${staffId}`).checked;
     const pin = document.getElementById(`pin_${staffId}`).value.trim();
+    const active = document.getElementById(`active_${staffId}`).checked;
     let assignedZones = "All Zones";
-
     if (!isSup) {
-      const checked = Array.from(document.querySelectorAll(`.zchk_${staffId}:checked`)).map(c => c.value);
-      assignedZones = checked.length ? checked.join(", ") : "Unassigned";
+      const checked = Array.from(document.querySelectorAll(`input[name="zones_${staffId}"]:checked`)).map(el => el.value);
+      assignedZones = checked.join(", ");
     }
-
-    showToast("Saving assignment...");
+    showToast("Saving staff update...");
     try {
       const res = await fetch(API_URL, {
         method: "POST",
         body: JSON.stringify({
           action: "updateStaff",
           staffId: staffId,
+          pin: pin,
           assignedZones: assignedZones,
-          pin: pin || undefined,
           active: active
         })
       });
       const data = await res.json();
       if (data.ok) {
-        showToast("✓ Staff assignment updated!");
+        showToast("✓ Staff roster updated!");
         await loadDashboard();
+      } else {
+        showToast(data.error || "Update failed.");
       }
     } catch (e) {
       showToast("Error saving staff update.");
@@ -527,18 +532,20 @@ alert("Staff Count: " + staff.length);
 
   async function addStaff() {
     const name = document.getElementById("newStaffName").value.trim();
+    const role = document.getElementById("newStaffRole").value;
     const pin = document.getElementById("newStaffPin").value.trim();
+    const zones = document.getElementById("newStaffZones").value.trim();
     if (!name || !pin) return showToast("Name and PIN are required.");
-
+    showToast("Adding staff member...");
     try {
       const res = await fetch(API_URL, {
         method: "POST",
         body: JSON.stringify({
           action: "addStaff",
           name: name,
-          role: document.getElementById("newStaffRole").value,
+          role: role,
           pin: pin,
-          assignedZones: document.getElementById("newStaffZones").value.trim() || "Unassigned"
+          assignedZones: role === "Supervisor" ? "All Zones" : zones
         })
       });
       const data = await res.json();
@@ -548,6 +555,8 @@ alert("Staff Count: " + staff.length);
         document.getElementById("newStaffZones").value = "";
         showToast("✓ Staff member added!");
         await loadDashboard();
+      } else {
+        showToast(data.error || "Could not add staff.");
       }
     } catch (e) {
       showToast("Error adding staff.");
@@ -556,18 +565,20 @@ alert("Staff Count: " + staff.length);
 
   function switchTab(tab) {
     ["Live", "Tickets", "Msgs", "Roster"].forEach(t => {
-      document.getElementById(`tab${t}`).classList.add("hidden");
-      document.getElementById(`nav${t}`).classList.remove("active");
+      document.getElementById(`tab${t}`).classList.toggle("hidden", t !== tab);
+      document.getElementById(`nav${t}`).classList.toggle("active", t === tab);
     });
-    document.getElementById(`tab${tab}`).classList.remove("hidden");
-    document.getElementById(`nav${tab}`).classList.add("active");
   }
 
   window.addEventListener("DOMContentLoaded", () => {
     const saved = localStorage.getItem("tcs_sup_user");
     if (saved) {
-      supUser = JSON.parse(saved);
-      enterDashboard();
+      try {
+        supUser = JSON.parse(saved);
+        enterDashboard();
+      } catch (e) {
+        localStorage.removeItem("tcs_sup_user");
+      }
     }
   });
 </script>
