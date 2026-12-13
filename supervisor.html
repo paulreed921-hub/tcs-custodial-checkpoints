@@ -299,7 +299,7 @@
     const rooms = dataCache.rooms || [];
     const logs = dataCache.todayLogs || [];
     const tickets = (dataCache.tickets || []).filter(t => t.Status === "Open");
-
+    console.log(dataCache.staff);
     const uniqueDoneIds = new Set(logs.map(l => l.Room_ID));
     const crossCount = logs.filter(l => l.Assigned_Zone_Match === "Cross-Coverage").length;
 
