@@ -367,25 +367,43 @@
         renderMessages();
         populateTicketRooms();
       }
+    
     } catch (e) {
       showToast("Could not refresh data.");
     }
-  }
+    function getAvailableZones() {
+  const baseZones = ["Zone 1", "Zone 2", "Zone 3", "Zone 4", "Zone 5", "Zone 6"];
+  const sheetZones = (bootstrap.rooms || []).map(r => String(r.Zone || "").trim()).filter(Boolean);
+  const allZones = Array.from(new Set([...baseZones, ...sheetZones]));
+  return allZones.sort((a, b) => {
+    const numA = parseInt(a.replace(/\D/g, ""), 10) || 999;
+    const numB = parseInt(b.replace(/\D/g, ""), 10) || 999;
+    return numA - numB || a.localeCompare(b);
+  });
+}
 
-  function renderZonePills() {
-    const zones = ["Zone 1", "Zone 2", "Zone 3", "Zone 4", "Zone 5", "Zone 6"];
+ function renderZonePills() {
+    const zones = getAvailableZones();
     const container = document.getElementById("zonePills");
     container.innerHTML = zones.map(z => `
       <button class="pill ${selectedZone === z ? 'active' : ''}" onclick="selectZone('${z}')">${z}</button>
     `).join("");
   }
 
+  function populateTicketZones() {
+    const sel = document.getElementById("ticketZone");
+    const current = sel.value;
+    const zones = getAvailableZones();
+    sel.innerHTML = zones.map(z => `<option value="${z}">${z}</option>`).join("") +
+      `<option value="Custodial Closet / General">Custodial Closet / General Campus</option>`;
+    if (current) sel.value = current;
+  }
   function selectZone(z) {
     selectedZone = z;
     renderZonePills();
     renderRooms();
   }
-
+  
   function renderRooms() {
     const container = document.getElementById("roomListContainer");
     const zoneRooms = bootstrap.rooms.filter(r => r.Zone === selectedZone);
