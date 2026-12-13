@@ -307,17 +307,8 @@
     document.getElementById("kpiTickets").textContent = tickets.length;
     document.getElementById("kpiCross").textContent = crossCount;
     document.getElementById("serverDateBadge").textContent = dataCache.serverDate || "Today";
-
-    const zones = ["Zone 1", "Zone 2", "Zone 3", "Zone 4", "Zone 5", "Zone 6"];
-    const zLabels = {
-      "Zone 1": "Zone 1 — Ed One 1st Floor",
-      "Zone 2": "Zone 2 — Ed One Upstairs",
-      "Zone 3": "Zone 3 — Ed Two + Basement",
-      "Zone 4": "Zone 4 — EEC North",
-      "Zone 5": "Zone 5 — EEC South",
-      "Zone 6": "Zone 6 — Downstairs Business Office"
-    };
-
+ 
+const zones = ALL_ZONES;
     document.getElementById("zoneProgressContainer").innerHTML = zones.map(z => {
       const zRooms = rooms.filter(r => r.Zone === z);
       const zDone = zRooms.filter(r => uniqueDoneIds.has(r.Room_ID)).length;
@@ -329,7 +320,7 @@
       return `
         <div class="zone-bar-wrap">
           <div class="zone-bar-top">
-            <span>${zLabels[z]} <small style="color:var(--muted); font-weight:500;">(${assignedStaff})</small></span>
+            <span> ${ZONE_LABELS[z] || z} <small style="color:var(--muted); font-weight:500;">(${assignedStaff})</small></span>
             <span>${zDone}/${zRooms.length} (${pct}%)</span>
           </div>
           <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
@@ -450,12 +441,21 @@
           <div style="font-size:0.9rem;">${m.Message_Text}</div>
         </div>
       `).join("");
-  }
-
-  function renderRoster() {
+  } 
+function renderRoster() {
     const staff = dataCache.staff || [];
-    const allZones = ["Zone 1", "Zone 2", "Zone 3", "Zone 4", "Zone 5", "Zone 6"];
 
+    const allZones = [
+      "Zone 1",
+      "Zone 2",
+      "Zone 3",
+      "Zone 4",
+      "Zone 5",
+      "Zone 6",
+      "Zone 7",
+      "Zone 8",
+      "Zone 9"
+    ];
     document.getElementById("rosterContainer").innerHTML = staff.map(s => {
       const currentZ = String(s.Assigned_Zones || "");
       const isSup = s.Role === "Supervisor";
