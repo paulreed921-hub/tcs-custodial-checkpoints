@@ -470,7 +470,8 @@
         <div class="item-row ${m.Priority === 'Urgent' ? 'urgent' : ''}">
           <div style="display:flex; justify-content:space-between; font-size:0.76rem; color:var(--muted); margin-bottom:4px;">
             <strong>${m.Sender_Name} (${m.Sender_Role}) → ${m.Recipient}</strong>
-            <span>${m.Timestamp}</span>
+                             <span>${m.Timestamp} <button class="btn btn-sm" style="background:var(--red-bg); color:var(--red); padding:2px 7px; margin-left:6px;" onclick="deleteMessage('${String(m.Message_ID || m.ID || m.Timestamp).replace(/'/g, "\\'")}')">🗑 Delete</button></span>
+
           </div>
           <div style="font-size:0.9rem;">${m.Message_Text}</div>
         </div>
@@ -506,6 +507,10 @@
             </div>
           `}
           <button class="btn btn-primary btn-sm btn-block" onclick="saveStaff('${s.Staff_ID}', ${isSup})">Save Changes</button>
+                  ${!isSup ? `<button class="btn btn-sm btn-block" style="background:var(--red-bg); color:var(--red); margin-top:6px;" onclick="deleteStaff('${s.Staff_ID}', '${String(s.Name).replace(/'/g, "\\'")}')">🗑 Delete Staff</button>` : ''}
+
+               
+ 
         </div>
       `;
     }).join("");
@@ -581,6 +586,45 @@
       document.getElementById(`tab${t}`).classList.toggle("hidden", t !== tab);
       document.getElementById(`nav${t}`).classList.toggle("active", t === tab);
     });
+  }
+  async function deleteMessage(messageId) {
+    if (!confirm("Delete this message from the Team Message Log?")) return;
+    showToast("Deleting message...");
+    try {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        body: JSON.stringify({ action: "deleteMessage", messageId: messageId })
+      });
+      const data = await res.json();
+      if (data.ok) {
+        showToast("✓ Message deleted");
+        await loadDashboard();
+      } else {
+        showToast(data.error || "Could not delete message.");
+      }
+    } catch (e) {
+      showToast("Error deleting message.");
+    }
+  }
+
+  async function deleteStaff(staffId, staffName) {
+    if (!confirm(`Permanently remove ${staffName} (${staffId}) from the Staff Roster?`)) return;
+    showToast("Removing staff entry...");
+    try {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        body: JSON.stringify({ action: "deleteStaff", staffId: staffId })
+      });
+      const data = await res.json();
+      if (data.ok) {
+        showToast(`✓ Removed ${staffName}`);
+        await loadDashboard();
+      } else {
+        showToast(data.error || "Could not remove staff entry.");
+      }
+    } catch (e) {
+      showToast("Error removing staff entry.");
+    }
   }
 
   window.addEventListener("DOMContentLoaded", () => {
