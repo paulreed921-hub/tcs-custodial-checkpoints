@@ -232,6 +232,12 @@
 
       <label>What needs attention?</label>
       <textarea id="ticketDesc" rows="3" placeholder="e.g., Neutral floor cleaner almost empty in Ed 1 closet, or Room 104 soap dispenser jammed..."></textarea>
+<label>Photo Evidence (Optional — Rear Camera)</label>
+<input type="file" id="ticketPhotoInput" accept="image/*" capture="environment" onchange="handleTicketPhoto(this)" />
+<div id="ticketPhotoPreviewWrap" class="hidden" style="margin-top:8px;">
+  <img id="ticketPhotoPreview" alt="Timestamped issue preview" style="max-width:100%; border-radius:8px; border:1px solid var(--border);" />
+  <button type="button" class="btn btn-sm" style="margin-top:6px;" onclick="clearTicketPhoto()">Remove Photo</button>
+</div>
 
       <button class="btn btn-amber" onclick="submitTicket()">🚨 Send Alert to Sixto</button>
     </div>
