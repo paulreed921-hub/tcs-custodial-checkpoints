@@ -534,12 +534,17 @@
           roomId: roomVal[0] || "",
           roomName: roomVal[1] || "General",
           category: document.getElementById("ticketCategory").value,
-          description: desc
+           description: desc,
+photoBase64: ticketPhotoData || "",
+photoName: ticketPhotoName || ""
+
         })
       });
       const data = await res.json();
       if (data.ok) {
         document.getElementById("ticketDesc").value = "";
+        clearTicketPhoto();
+
         showToast("🚨 Alert logged for Sixto!");
         await refreshData();
         switchTab("Rooms");
@@ -547,6 +552,57 @@
     } catch (e) {
       showToast("Failed to send alert.");
     }
+  }
+  let ticketPhotoData = null;
+  let ticketPhotoName = "";
+
+  function handleTicketPhoto(input) {
+    const file = input.files && input.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const maxWidth = 1280;
+        const scale = Math.min(1, maxWidth / img.width);
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+        const roomVal = (document.getElementById("ticketRoom").value || "|General").split("|");
+        const zone = document.getElementById("ticketZone").value || "";
+        const stamp = `${new Date().toLocaleString()} • ${zone} • ${roomVal[1] || roomVal[0]}`;
+
+        const barHeight = Math.max(36, Math.round(canvas.height * 0.06));
+        ctx.fillStyle = "rgba(0, 0, 0, 0.72)";
+        ctx.fillRect(0, canvas.height - barHeight, canvas.width, barHeight);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = `bold ${Math.max(14, Math.round(barHeight * 0.45))}px sans-serif`;
+        ctx.textBaseline = "middle";
+        ctx.fillText(stamp, 12, canvas.height - barHeight / 2);
+
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.78);
+        ticketPhotoData = dataUrl.split(",")[1];
+        ticketPhotoName = `tcs_${Date.now()}.jpg`;
+
+        document.getElementById("ticketPhotoPreview").src = dataUrl;
+        document.getElementById("ticketPhotoPreviewWrap").classList.remove("hidden");
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function clearTicketPhoto() {
+    ticketPhotoData = null;
+    ticketPhotoName = "";
+    const input = document.getElementById("ticketPhotoInput");
+    if (input) input.value = "";
+    document.getElementById("ticketPhotoPreviewWrap").classList.add("hidden");
   }
 
   async function sendMessage() {
