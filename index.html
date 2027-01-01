@@ -574,48 +574,100 @@ photoName: ticketPhotoName || ""
       showToast("Failed to send alert.");
     }
   }
-  let ticketPhotoData = null;
+    let ticketPhotoData = null;
   let ticketPhotoName = "";
+  let ticketCameraStream = null;
+
+  async function openTicketCamera() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      return showToast("Camera not supported here. Use Gallery instead.");
+    }
+    try {
+      closeTicketCamera();
+      ticketCameraStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: "environment" } },
+        audio: false
+      });
+      const video = document.getElementById("ticketCameraVideo");
+      video.srcObject = ticketCameraStream;
+      await video.play();
+      document.getElementById("ticketCameraWrap").classList.remove("hidden");
+      document.getElementById("openTicketCamBtn").classList.add("hidden");
+    } catch (err) {
+      showToast("Camera permission denied or unavailable.");
+    }
+  }
+
+  function closeTicketCamera() {
+    if (ticketCameraStream) {
+      ticketCameraStream.getTracks().forEach(t => t.stop());
+      ticketCameraStream = null;
+    }
+    const video = document.getElementById("ticketCameraVideo");
+    if (video) video.srcObject = null;
+    const wrap = document.getElementById("ticketCameraWrap");
+    if (wrap) wrap.classList.add("hidden");
+    const btn = document.getElementById("openTicketCamBtn");
+    if (btn) btn.classList.remove("hidden");
+  }
+
+  function stampAndSavePhoto(sourceEl, sourceWidth, sourceHeight) {
+    const maxWidth = 1280;
+    const scale = Math.min(1, maxWidth / sourceWidth);
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(sourceWidth * scale);
+    canvas.height = Math.round(sourceHeight * scale);
+
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(sourceEl, 0, 0, canvas.width, canvas.height);
+
+    const roomVal = (document.getElementById("ticketRoom").value || "|General").split("|");
+    const zone = document.getElementById("ticketZone").value || "";
+    const stamp = `${new Date().toLocaleString()} • ${zone} • ${roomVal[1] || roomVal[0]}`;
+
+    const barHeight = Math.max(36, Math.round(canvas.height * 0.06));
+    ctx.fillStyle = "rgba(0, 0, 0, 0.72)";
+    ctx.fillRect(0, canvas.height - barHeight, canvas.width, barHeight);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = `bold ${Math.max(14, Math.round(barHeight * 0.45))}px sans-serif`;
+    ctx.textBaseline = "middle";
+    ctx.fillText(stamp, 12, canvas.height - barHeight / 2);
+
+    const dataUrl = canvas.toDataURL("image/jpeg", 0.78);
+    ticketPhotoData = dataUrl.split(",")[1];
+    ticketPhotoName = `tcs_${Date.now()}.jpg`;
+
+    document.getElementById("ticketPhotoPreview").src = dataUrl;
+    document.getElementById("ticketPhotoPreviewWrap").classList.remove("hidden");
+  }
+
+  function captureTicketPhoto() {
+    const video = document.getElementById("ticketCameraVideo");
+    if (!video || !video.videoWidth) return showToast("Camera still loading—try again.");
+    stampAndSavePhoto(video, video.videoWidth, video.videoHeight);
+    closeTicketCamera();
+    showToast("📸 Photo captured!");
+  }
 
   function handleTicketPhoto(input) {
     const file = input.files && input.files[0];
     if (!file) return;
-
     const reader = new FileReader();
     reader.onload = () => {
       const img = new Image();
-      img.onload = () => {
-        const maxWidth = 1280;
-        const scale = Math.min(1, maxWidth / img.width);
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.round(img.width * scale);
-        canvas.height = Math.round(img.height * scale);
-
-        const ctx = canvas.getContext("2d");
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-
-        const roomVal = (document.getElementById("ticketRoom").value || "|General").split("|");
-        const zone = document.getElementById("ticketZone").value || "";
-        const stamp = `${new Date().toLocaleString()} • ${zone} • ${roomVal[1] || roomVal[0]}`;
-
-        const barHeight = Math.max(36, Math.round(canvas.height * 0.06));
-        ctx.fillStyle = "rgba(0, 0, 0, 0.72)";
-        ctx.fillRect(0, canvas.height - barHeight, canvas.width, barHeight);
-        ctx.fillStyle = "#ffffff";
-        ctx.font = `bold ${Math.max(14, Math.round(barHeight * 0.45))}px sans-serif`;
-        ctx.textBaseline = "middle";
-        ctx.fillText(stamp, 12, canvas.height - barHeight / 2);
-
-        const dataUrl = canvas.toDataURL("image/jpeg", 0.78);
-        ticketPhotoData = dataUrl.split(",")[1];
-        ticketPhotoName = `tcs_${Date.now()}.jpg`;
-
-        document.getElementById("ticketPhotoPreview").src = dataUrl;
-        document.getElementById("ticketPhotoPreviewWrap").classList.remove("hidden");
-      };
+      img.onload = () => stampAndSavePhoto(img, img.width, img.height);
       img.src = reader.result;
     };
     reader.readAsDataURL(file);
+  }
+
+  function clearTicketPhoto() {
+    closeTicketCamera();
+    ticketPhotoData = null;
+    ticketPhotoName = "";
+    const input = document.getElementById("ticketPhotoInput");
+    if (input) input.value = "";
+    document.getElementById("ticketPhotoPreviewWrap").classList.add("hidden");
   }
 
   function clearTicketPhoto() {
