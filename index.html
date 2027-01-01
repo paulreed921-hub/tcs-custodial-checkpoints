@@ -232,12 +232,26 @@
 
       <label>What needs attention?</label>
       <textarea id="ticketDesc" rows="3" placeholder="e.g., Neutral floor cleaner almost empty in Ed 1 closet, or Room 104 soap dispenser jammed..."></textarea>
-<label>Photo Evidence (Optional — Rear Camera)</label>
-<input type="file" id="ticketPhotoInput" accept="image/*" capture="environment" onchange="handleTicketPhoto(this)" />
-<div id="ticketPhotoPreviewWrap" class="hidden" style="margin-top:8px;">
-  <img id="ticketPhotoPreview" alt="Timestamped issue preview" style="max-width:100%; border-radius:8px; border:1px solid var(--border);" />
-  <button type="button" class="btn btn-sm" style="margin-top:6px;" onclick="clearTicketPhoto()">Remove Photo</button>
-</div>
+       <label>Photo Evidence (Optional — Built-In Camera)</label>
+      <div style="display:flex; gap:8px; margin-bottom:10px;">
+        <button type="button" id="openTicketCamBtn" class="btn btn-outline" onclick="openTicketCamera()">📷 Open Camera</button>
+        <label for="ticketPhotoInput" class="btn btn-outline" style="margin-bottom:0; width:auto; white-space:nowrap;">📁 Gallery</label>
+      </div>
+      <input type="file" id="ticketPhotoInput" accept="image/*" class="hidden" onchange="handleTicketPhoto(this)" />
+
+      <div id="ticketCameraWrap" class="hidden" style="margin-bottom:12px;">
+        <video id="ticketCameraVideo" autoplay playsinline muted style="width:100%; border-radius:10px; border:1.5px solid var(--border); background:#000; margin-bottom:8px;"></video>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn btn-green" onclick="captureTicketPhoto()">📸 Snap Photo</button>
+          <button type="button" class="btn btn-outline" style="width:auto;" onclick="closeTicketCamera()">Cancel</button>
+        </div>
+      </div>
+
+      <div id="ticketPhotoPreviewWrap" class="hidden" style="margin-bottom:12px;">
+        <img id="ticketPhotoPreview" alt="Timestamped issue preview" style="max-width:100%; border-radius:8px; border:1px solid var(--border);" />
+        <button type="button" class="btn btn-sm btn-outline" style="margin-top:6px;" onclick="clearTicketPhoto()">Remove Photo</button>
+      </div>
+
 
       <button class="btn btn-amber" onclick="submitTicket()">🚨 Send Alert to Sixto</button>
     </div>
@@ -254,7 +268,8 @@
       </select>
       <label>Priority</label>
       <select id="msgPriority">
-        <option value="Normal">Normal Update</option>
+        <option value=
+          "Normal">Normal Update</option>
         <option value="Urgent">Urgent / Immediate Attention</option>
       </select>
       <label>Message</label>
